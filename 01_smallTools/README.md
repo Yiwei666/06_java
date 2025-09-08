@@ -281,7 +281,13 @@ String[] commandArray = command.split("\\s+", -1);
 
 通过jpackage命令转成exe文件并安装后，需要将`v2rayCommands.txt`文件拷贝到在安装目录下，通常默认为`C:\Program Files\MyV2rayTXT`。
 
-上述java代码打包后的安装包位于本地`D:\onedrive\5_vsCodeTest\01_test\MyV2rayTXT`目录下，可以直接用于安装
+上述java代码打包后的安装包位于本地`D:\onedrive\5_vsCodeTest\01_test\MyV2rayTXT`目录下，可以直接用于安装。安装前的目录内容如下：
+
+<p align="center">
+<img src="https://19640810.xyz/05_image/01_imageHost/20250908-171538.png" alt="Image Description" width="900">
+</p>
+
+
 
 - v2rayCommands.txt
 
@@ -298,6 +304,31 @@ D:/software/09_v2ray/v2ray-windows-64-v5.4/v2ray.exe run -c D:/software/09_v2ray
 D:/software/09_v2ray/v2ray-windows-64-v5.4/v2ray.exe run -c  D:/software/09_v2ray/v2ray-windows-64-v5.4/config_0530_azure6-1.json
 D:/software/09_v2ray/v2ray-windows-64-v5.4/v2ray.exe run -c  D:/software/09_v2ray/v2ray-windows-64-v5.4/config_1124_cc1-1.json
 ```
+
+
+- 安装后的 `C:\Program Files\MyV2rayTXT` 目录如下
+
+<p align="center">
+<img src="https://19640810.xyz/05_image/01_imageHost/20250908-170946.png" alt="Image Description" width="900">
+</p>
+
+
+- app 子目录 `C:\Program Files\MyV2rayTXT\app` 
+
+<p align="center">
+<img src="https://19640810.xyz/05_image/01_imageHost/20250908-171230.png" alt="Image Description" width="700">
+</p>
+
+
+- runtime 子目录 `C:\Program Files\MyV2rayTXT\runtime`
+
+<p align="center">
+<img src="https://19640810.xyz/05_image/01_imageHost/20250908-171350.png" alt="Image Description" width="700">
+</p>
+
+
+
+
 
 
 
