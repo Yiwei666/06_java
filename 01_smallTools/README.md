@@ -313,17 +313,17 @@ D:/software/09_v2ray/v2ray-windows-64-v5.4/v2ray.exe run -c  D:/software/09_v2ra
 </p>
 
 
-- app 子目录 `C:\Program Files\MyV2rayTXT\app` 
+- `app` 子目录 `C:\Program Files\MyV2rayTXT\app` 
 
-<p align="center">
-<img src="https://19640810.xyz/05_image/01_imageHost/20250908-171230.png" alt="Image Description" width="700">
+<p align="left">
+<img src="https://19640810.xyz/05_image/01_imageHost/20250908-171230.png" alt="Image Description" width="800">
 </p>
 
 
-- runtime 子目录 `C:\Program Files\MyV2rayTXT\runtime`
+- `runtime` 子目录 `C:\Program Files\MyV2rayTXT\runtime`
 
-<p align="center">
-<img src="https://19640810.xyz/05_image/01_imageHost/20250908-171350.png" alt="Image Description" width="700">
+<p align="left">
+<img src="https://19640810.xyz/05_image/01_imageHost/20250908-171350.png" alt="Image Description" width="800">
 </p>
 
 
