@@ -18,7 +18,7 @@
 
 # 2. 文件结构
 
-```cs
+```csharp
 V2RayCommandExecutorWithTerminationTXT.cs       # 主界面源码，包括配置列表、状态显示、操作按钮、独立日志窗口，以及关闭窗口时的处理逻辑。
 CommandRuntime.cs                               # 后台功能源码，负责读取和解析命令、识别配置中的 TUN、管理进程，以及缓存日志。
 ModernControls.cs                               # 界面控件源码，负责圆角面板、按钮、配置卡片、颜色字体、滚动位置保护和图标加载。
