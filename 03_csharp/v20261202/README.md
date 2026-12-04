@@ -34,6 +34,12 @@ V2RayCommandExecutorWithTerminationTXT.exe.config       # EXE 的运行配置，
 ```
 
 
+# 3. 环境配置
+
+## 1. V2RayCommandExecutorWithTerminationTXT.cs
+
+
+
 
 
 
