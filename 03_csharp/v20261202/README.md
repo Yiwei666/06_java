@@ -42,15 +42,14 @@ V2RayCommandExecutorWithTerminationTXT.exe.config       # EXE 的运行配置，
 
 ▶️ **1. 初始思路**
 
-请使用 C# + WinForms，为 Windows 上的 Xray／V2Ray 管理工具编写主界面源码。
+请使用 `C# + WinForms`，为 Windows 上的 `Xray／V2Ray` 管理工具编写主界面源码。
 
-目标环境为 .NET Framework 4.8，兼容 C# 5 语法。
-主源码文件命名为：
-V2RayCommandExecutorWithTerminationTXT.cs
+目标环境为 `.NET Framework 4.8`，兼容 `C# 5` 语法。
+主源码文件命名为：`V2RayCommandExecutorWithTerminationTXT.cs`
 
 该文件需要与现有的另外两个源码文件配合使用：
-- CommandRuntime.cs：提供命令读取、配置解析、进程管理、日志缓存和运行状态。
-- ModernControls.cs：提供主题、自定义按钮、配置卡片、圆角面板、滚动位置保护和图标加载。
+- `CommandRuntime.cs`：提供命令读取、配置解析、进程管理、日志缓存和运行状态。
+- `ModernControls.cs`：提供主题、自定义按钮、配置卡片、圆角面板、滚动位置保护和图标加载。
 
 请保持这些文件之间的接口一致，不要把全部功能重新合并成单个源码文件。
 
@@ -58,7 +57,7 @@ V2RayCommandExecutorWithTerminationTXT.cs
 
 1. 程序入口和基础设置
 
-主窗口类命名为 V2RayCommandExecutorWithTerminationTXT，继承 Form。
+主窗口类命名为 `V2RayCommandExecutorWithTerminationTXT`，继承 Form。
 在 Main() 中使用 STAThread，启用 Windows 视觉样式。
 
 将程序工作目录设置为 EXE 所在目录。
@@ -84,10 +83,10 @@ V2RayCommandExecutorWithTerminationTXT.cs
 
 3. 读取和显示命令
 
-从 EXE 所在目录读取 v2rayCommands.txt。
-通过 CommandEntry.Load() 加载命令，为每条有效命令创建 CommandCard。
+从 EXE 所在目录读取 `v2rayCommands.txt`。
+通过 `CommandEntry.Load()` 加载命令，为每条有效命令创建 CommandCard。
 
-点击卡片上的启动按钮，调用 XrayController.Start()。
+点击卡片上的启动按钮，调用 `XrayController.Start()`。
 由后台模块负责命令解析、进程启动和配置切换。
 
 通过卡片显示配置名称、TUN 标识和运行状态，相关数据使用现有模块提供的结果。
@@ -120,7 +119,7 @@ V2RayCommandExecutorWithTerminationTXT.cs
 - 其他状态使用中性色。
 
 每秒更新一次 PID 和运行时长。
-运行时长格式为 HH:mm:ss，支持累计超过 24 小时。
+运行时长格式为 `HH:mm:ss`，支持累计超过 24 小时。
 没有运行进程时显示占位符。
 
 停止按钮仅在存在运行进程且控制器不忙时可用。
@@ -132,7 +131,7 @@ V2RayCommandExecutorWithTerminationTXT.cs
 
 点击任意位置的启动按钮后，启动、停止和状态刷新不能让列表跳到底部。
 
-通过 StableScrollPanel.PreserveScrollPosition() 包裹按钮状态更新。
+通过 `StableScrollPanel.PreserveScrollPosition()` 包裹按钮状态更新。
 如果即将禁用的启动按钮持有焦点，先将焦点移到列表外的日志按钮，
 避免 WinForms 连续转移焦点导致列表自动滚动。
 
@@ -140,7 +139,7 @@ V2RayCommandExecutorWithTerminationTXT.cs
 
 7. 图标与权限显示
 
-通过 ApplicationIcon.Load() 加载图标，优先使用 EXE 同目录的 app.ico，
+通过 `ApplicationIcon.Load()` 加载图标，优先使用 EXE 同目录的 `app.ico`，
 加载失败时按现有辅助模块的逻辑回退，并将提示写入日志。
 
 主窗口和日志窗口使用相同图标。
@@ -223,7 +222,7 @@ V2RayCommandExecutorWithTerminationTXT.cs
 正确释放主窗口和日志窗口使用的定时器、ToolTip、图标等资源。
 将退出确认封装为可重写的方法，便于验证关闭流程。
 
-输出完整的 V2RayCommandExecutorWithTerminationTXT.cs，
+输出完整的 `V2RayCommandExecutorWithTerminationTXT.cs`，
 不要省略方法或用伪代码代替实现。
 
 重点核查以下行为：
@@ -231,7 +230,6 @@ V2RayCommandExecutorWithTerminationTXT.cs
 - 单独关闭日志窗口后，进程继续运行且日志可以重新打开。
 - 主窗口退出时，日志窗口不会阻止退出。
 - 确认退出期间进程自行结束，程序仍可正常关闭。
-
 
 
 ### 2. 环境变量
