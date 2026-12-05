@@ -33,7 +33,9 @@ app.manifest                                    # 程序权限和显示声明，
 
 # 3. 环境配置
 
-## 1. V2RayCommandExecutorWithTerminationTXT.cs
+## 1. `V2RayCommandExecutorWithTerminationTXT.cs`
+
+功能：主界面源码，包括配置列表、状态显示、操作按钮、独立日志窗口，以及关闭窗口时的处理逻辑。
 
 ### 1. 编程思路
 
@@ -229,5 +231,5 @@ app.manifest                                    # 程序权限和显示声明，
 - 确认退出期间进程自行结束，程序仍可正常关闭。
 
 
-### 2. 环境变量
+## 2. `CommandRuntime.cs`
 
