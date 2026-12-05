@@ -252,11 +252,11 @@ JSON 解析使用 `System.Web.Script.Serialization.JavaScriptSerializer`，引�
 
 请实现以下内容。
 
-一、CommandEntry：启动命令的解析与加载
+一、`CommandEntry`：启动命令的解析与加载
 
 提供以下公共字段：
 
-```
+```cs
 int Number;
 string Command;
 string Executable;
@@ -269,7 +269,7 @@ bool IsTun;
 
 提供接口：
 
-```
+```cs
 public static CommandEntry Parse(
     string command, int number, string directory)
 
@@ -318,14 +318,14 @@ Load 的要求：
 
 LogLine 提供：
 
-```
+```cs
 public long Sequence;
 public string Text;
 ```
 
 LogStore 提供：
 
-```
+```cs
 public void Add(string source, string text)
 public void Clear()
 public LogLine[] Read(
@@ -353,7 +353,7 @@ public LogLine[] Read(
 
 提供以下公共字段：
 
-```
+```cs
 string State;
 string Detail;
 CommandEntry Entry;
@@ -368,7 +368,7 @@ bool Busy;
 
 提供以下接口：
 
-```
+```cs
 public XrayController(string directory, LogStore logs)
 public RunSnapshot Snapshot { get; }
 public event Action<RunSnapshot> Changed;
@@ -422,7 +422,8 @@ Start() 和 Stop() 的返回值表示是否接受操作请求，
 五、进程退出监视与并发处理
 
 实现私有辅助方法，例如：
-```
+
+```cs
 Publish()
 HasExited(Process target)
 StopExisting()
