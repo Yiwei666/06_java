@@ -233,3 +233,218 @@ app.manifest                                    # 程序权限和显示声明，
 
 ## 2. `CommandRuntime.cs`
 
+功能：后台功能源码，负责读取和解析命令、识别配置中的 TUN、管理进程，以及缓存日志。
+
+### 1. 编程思路
+
+▶️ **1. 初始思路**
+
+请为一个 Windows Xray／V2Ray 图形化管理器编写后台功能模块，文件命名为 `CommandRuntime.cs`。
+
+使用 C#，目标为 .NET Framework 4.8，兼容 C# 5 语法。不要使用字符串插值、元组、可空引用类型等较新语法。
+JSON 解析使用 `System.Web.Script.Serialization.JavaScriptSerializer`，引用 `System.Web.Extensions`。
+
+这个文件与以下两个文件共同编译：
+- `V2RayCommandExecutorWithTerminationTXT.cs`：主窗口和日志窗口。
+- `ModernControls.cs`：自定义控件和界面辅助功能。
+
+本文件只负责命令解析、日志缓存、进程管理和状态通知，不创建窗口。所有类使用 internal sealed，不声明显式 namespace。
+
+请实现以下内容。
+
+一、CommandEntry：启动命令的解析与加载
+
+提供以下公共字段：
+
+```
+int Number;
+string Command;
+string Executable;
+string Arguments;
+string ConfigPath;
+string Name;
+string ConfigFile;
+bool IsTun;
+```
+
+提供接口：
+
+```
+public static CommandEntry Parse(
+    string command, int number, string directory)
+
+public static List<CommandEntry> Load(
+    string file, string directory, Action<string> warning)
+```
+
+Parse 的要求：
+
+1. 去除命令首尾空白，拒绝空命令。
+2. 将命令拆成可执行程序路径和参数字符串。
+3. 支持使用双引号包围包含空格的程序路径。
+4. 对引号未闭合、程序路径为空、程序路径和参数之间缺少空格等情况，
+   抛出带有中文说明的格式异常。
+5. 保留后续参数字符串中的引号和 Windows 反斜杠，
+   不重新拼接或改变参数含义。
+6. 识别 -c、-config、--config 后面的配置路径，
+   支持空格分隔或等号连接，支持带引号的配置路径。
+7. 从配置路径提取文件名和不带扩展名的显示名称。
+   未找到配置路径时，使用“配置 01”这样的默认名称，
+   ConfigFile 显示“未指定配置文件”。
+
+TUN 识别要求：
+
+1. 相对配置路径以传入的 directory 为基准。
+2. 仅尝试读取存在且不超过 8 MiB 的本地配置文件。
+3. 使用 JavaScriptSerializer 解析 JSON，
+   检查 inbounds 数组中是否存在 protocol 等于 tun 的对象，
+   比较时忽略大小写。
+4. 发现 tun 时设置 IsTun=true。
+5. 不通过文件名是否含有 tun 判断。
+6. 文件读取或 JSON 解析失败，只影响标签识别，
+   不得因此拒绝载入原启动命令。
+
+Load 的要求：
+
+1. 优先按支持 BOM 检测的严格 UTF-8 方式读取文件。
+2. 解码失败时，回退到 Encoding.Default。
+3. 支持 CRLF、LF 和 CR 换行，跳过空行。
+4. 每条成功解析的命令按载入顺序编号。
+5. 单行解析失败时，通过 warning 回调报告实际行号和原因，
+   并继续处理后续命令。
+6. 整个文件读取失败时，允许异常交由调用方处理。
+
+二、LogLine 和 LogStore：线程安全的内存日志
+
+LogLine 提供：
+
+```
+public long Sequence;
+public string Text;
+```
+
+LogStore 提供：
+
+```
+public void Add(string source, string text)
+public void Clear()
+public LogLine[] Read(
+    long after, int knownVersion, out int version, out bool reset)
+```
+
+要求：
+
+1. 使用 `Queue<LogLine>` 保存日志，使用锁保护读写。
+2. 忽略 null 日志，清除 ANSI 颜色等 CSI 转义序列和空字符。
+3. 单条输入超过 4096 字符时截断，并添加截断说明。
+4. 日志格式为：
+   `[HH:mm:ss] [来源]` 日志内容
+5. 为每条日志分配持续递增的序号。
+6. 最多保留 3000 条，且格式化文本累计字符数不超过 800000；
+   超限时从队首淘汰旧日志。
+7. Clear() 清空缓存并递增清空版本，不重置日志序号。
+8. Read() 通常只返回序号大于 after 的日志。
+9. 调用方版本过期，或其读取位置已经落后于被淘汰的数据时，
+   设置 reset=true，并返回当前完整缓存。
+10. 返回数组快照，避免将内部队列直接暴露给界面。
+11. 日志只保存在内存，不自动写入磁盘或上传。
+
+三、`RunSnapshot`：运行状态快照
+
+提供以下公共字段：
+
+```
+string State;
+string Detail;
+CommandEntry Entry;
+int ProcessId;
+DateTime StartedAt;
+bool Busy;
+```
+
+用于向主界面提供当前状态、说明、配置、PID、启动时间和忙碌标志。
+
+四、`XrayController`：进程控制器
+
+提供以下接口：
+
+```
+public XrayController(string directory, LogStore logs)
+public RunSnapshot Snapshot { get; }
+public event Action<RunSnapshot> Changed;
+public bool Start(CommandEntry next)
+public bool Stop()
+```
+
+使用锁保护共享状态。
+Snapshot 返回一个新的状态对象。
+状态变化后，通过 Changed 事件发布快照；
+不要在持有内部锁时调用外部事件处理程序。
+
+Start 的要求：
+
+1. 忙碌时拒绝重复请求，返回 false。
+2. 接受请求后设为“启动中”，发布状态，
+   使用 Task.Run 在后台完成实际操作。
+3. 先停止本控制器当前管理的进程，再启动新命令。
+4. 使用 ProcessStartInfo 直接启动 Executable 和 Arguments，
+   不通过 cmd.exe 执行命令。
+5. 设置：
+   WorkingDirectory = 构造函数传入目录；
+   UseShellExecute = false；
+   CreateNoWindow = true；
+   RedirectStandardOutput = true；
+   RedirectStandardError = true；
+   两个输出通道均按 UTF-8 解码。
+6. 异步接收标准输出和错误输出，分别以“Xray”和“stderr”为来源写入日志。
+7. 启动成功后保存进程、配置和启动时间，
+   更新为“运行中”，清除 Busy 并通知界面。
+8. 记录 PID，并说明进程启动不代表网络连通性测试通过。
+9. 后台监视该进程退出。
+10. 启动失败时记录原因并清理已启动但未成功完成初始化的进程。
+11. 如果切换失败而原进程仍在运行，保留其引用和可停止状态，
+    不要错误地显示为没有运行进程。
+
+Stop 的要求：
+
+1. 忙碌或没有管理中的进程时，返回 false。
+2. 接受请求后设为“停止中”，发布状态并在后台执行停止。
+3. 只终止本控制器记录的进程，不按名称扫描和结束其他进程。
+4. 对尚未退出的进程调用 Kill()，最多等待 5000 毫秒。
+5. 超时应报告异常，不得假定已经停止。
+6. 成功后更新为“已停止”。
+7. 失败后根据实际进程状态保留相关引用并报告原因。
+8. 最终清除 Busy 并通知界面。
+
+Start() 和 Stop() 的返回值表示是否接受操作请求，
+不表示后台操作已经成功完成。
+
+五、进程退出监视与并发处理
+
+实现私有辅助方法，例如：
+```
+Publish()
+HasExited(Process target)
+StopExisting()
+Watch(Process watched)
+```
+
+要求：
+
+1. 等待进程退出，并等待异步输出读取完成后再处理资源释放。
+2. 记录退出 PID 和退出码。
+3. 自行退出时，退出码 0 对应“已退出”，
+   非 0 对应“异常退出”，并提示查看日志。
+4. 使用进程对象引用比较，避免旧进程的退出通知
+   覆盖新进程的运行状态。
+5. 协调启动、停止与退出监视任务之间的状态更新。
+6. 避免在其他操作仍会访问进程句柄时提前 Dispose。
+7. 在适当时机释放不再使用的 Process。
+8. 后台异常写入日志，不直接操作界面控件。
+
+请输出完整可编译的 CommandRuntime.cs，
+不要省略实现，不要使用伪代码，
+并保持以上类名、字段、方法和事件接口，
+以便现有主窗口源码可以直接调用。
+
+
