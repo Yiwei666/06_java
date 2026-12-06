@@ -450,3 +450,205 @@ Watch(Process watched)
 以便现有主窗口源码可以直接调用。
 
 
+
+## 3. `ModernControls.cs`
+
+`ModernControls.cs` 负责程序的界面样式和自定义控件，包括圆角面板、按钮、配置卡片、TUN 标签显示及图标加载。它还提供滚动位置保护，避免启动、停止或状态更新时配置列表意外跳动。
+
+### 1. 编程思路
+
+▶️ **1. 初始思路**
+
+请为 Windows Xray／V2Ray 图形化管理器编写界面控件模块，文件命名为 `ModernControls.cs`。
+
+使用 `C# + WinForms`，目标为 `.NET Framework 4.8`，兼容 C# 5 语法。使用 System.Drawing 和 System.Drawing.Drawing2D 绘制控件，
+不依赖第三方 UI 库，不声明显式 namespace。
+
+该文件需要与以下源码共同编译：
+- `V2RayCommandExecutorWithTerminationTXT.cs`：主窗口和日志窗口。
+- `CommandRuntime.cs`：提供 `CommandEntry、RunSnapshot` 等后台类型。
+
+本文件负责界面样式、配置卡片、图标加载和滚动位置保护。通过回调通知主窗口启动配置，不直接管理 Xray 进程。
+
+请实现以下 6 个类，并保持接口名称一致。
+
+1. ApplicationIcon：图标加载
+
+定义为 internal static class，提供：
+
+```cs
+public static Icon Load(
+    string directory, string executable, Action<string> warning)
+```
+
+要求：
+- 优先读取 directory 下的 app.ico。
+- 使用 FileStream 打开图标，允许其他程序读写或删除该文件。
+- 在文件流仍打开时克隆 Icon，然后立即释放源图标和文件流，
+  避免长期锁定 app.ico。
+- 外部图标加载失败时，通过 warning 回调记录原因。
+- 没有外部图标或加载失败时，
+  使用 Icon.ExtractAssociatedIcon(executable) 获取 EXE 图标。
+- 仍无法获得图标时，返回 SystemIcons.Application 的克隆。
+- 图标缺失或损坏不能阻止程序启动。
+- 返回图标交由调用方负责释放。
+
+2. StableScrollPanel：滚动位置保护
+
+定义为 internal sealed class，继承 Panel，提供：
+
+```cs
+public void PreserveScrollPosition(Action update)
+```
+
+要求：
+- 执行 update 前保存 AutoScrollPosition。
+- 更新期间暂停布局，并设置保护标志。
+- 重写 ScrollToControl()：
+  保护期间返回当前显示位置，抑制焦点变化引起的自动滚动；
+  其他时间调用基类方法，保留正常键盘导航行为。
+- 更新完成后恢复布局及原滚动位置。
+- 注意 AutoScrollPosition 读取值为负偏移，
+  设置时需要转换为非负数。
+- 使用 try/finally，确保异常情况下仍恢复布局、位置和保护标志。
+- 支持嵌套调用；内层调用直接执行更新，由外层统一恢复。
+- 不阻止正常鼠标滚动。
+
+3. Theme：统一主题与绘图辅助
+
+定义为 internal static class，提供：
+
+```cs
+public static float Scale = 1;
+public static int S(int value);
+public static Font Font(float size, bool bold);
+public static GraphicsPath Round(RectangleF rect, float radius);
+public static Label Label(
+    string text, float size, bool bold, Color color);
+```
+
+颜色使用 public static readonly Color：
+- Background：RGB(246, 247, 250)
+- Ink：RGB(26, 32, 44)
+- Muted：RGB(112, 120, 135)
+- Blue：RGB(0, 113, 238)
+- Border：RGB(222, 227, 235)
+- Green：RGB(37, 156, 89)
+- Red：RGB(207, 62, 69)
+
+要求：
+- S() 返回 value × Scale 四舍五入后的整数。
+- 字体使用 Microsoft YaHei UI，可选普通或加粗。
+- Round() 使用四段圆弧生成闭合圆角矩形路径，
+  圆弧直径不得超过矩形宽高。
+- Label() 创建固定尺寸、透明背景、左侧垂直居中、
+  超长文本显示省略号的标签。
+- 标签不将 & 解释为快捷键。
+- DPI 缩放系数由主程序设置，本文件使用该系数计算尺寸。
+
+4. RoundedPanel：圆角容器
+
+定义为 internal class，继承 Panel，提供可读写属性：
+
+```cs
+public Color Fill { get; set; }
+public Color Border { get; set; }
+```
+
+要求：
+- 默认白色填充，边框使用 Theme.Border。
+- 修改颜色后调用 Invalidate()。
+- 启用自定义绘制、双缓冲和尺寸改变重绘。
+- 背景透明。
+- 在 OnPaint() 中以抗锯齿方式绘制圆角填充和边框。
+- 圆角半径使用 Theme.S(12)。
+- 控件过小时跳过绘制。
+- 正确释放画笔、画刷和 GraphicsPath。
+
+5. ModernButton：自定义按钮
+
+定义为 internal sealed class，继承 Button，提供：
+
+```cs
+public Color Accent = Theme.Blue;
+public bool Solid = false;
+```
+
+要求：
+- 使用自定义绘制和双缓冲，关闭系统默认边框与背景绘制。
+- 字体使用 9.5 磅加粗主题字体，鼠标为手形。
+- 支持实心按钮和白底描边按钮。
+- 根据鼠标进入、离开、按下、释放及 Enabled 变化更新外观。
+- 鼠标离开时清除悬停和按下状态。
+- 禁用时使用灰色。
+- 悬停时背景变亮，按下时加深。
+- 圆角半径使用 Theme.S(8)。
+- 按钮文字水平、垂直居中，超长显示省略号。
+- 实心按钮使用白色文字，描边按钮使用强调色文字。
+- 获得键盘焦点且允许显示焦点提示时，绘制焦点矩形。
+- 绘制时正确释放图形资源。
+
+6. CommandCard：配置卡片
+
+定义为 internal sealed class，继承 RoundedPanel，提供：
+
+```cs
+public readonly CommandEntry Entry;
+public readonly ModernButton StartButton;
+```
+
+构造函数：
+
+```cs
+public CommandCard(
+    CommandEntry entry,
+    Action<CommandEntry> start,
+    ToolTip tips)
+```
+
+公开方法：
+
+```cs
+public void SetState(RunSnapshot state)
+```
+
+卡片内容：
+- 两位数配置编号。
+- 配置显示名称。
+- 配置文件名。
+- 浅蓝底 TUN 标签。
+- 右侧“启动”按钮。
+
+构造与交互要求：
+- 保存传入的 CommandEntry。
+- TUN 标签是否显示，由 entry.IsTun 决定；
+  本文件不读取 JSON 或自行判断 TUN。
+- 点击启动按钮时调用 start(entry)。
+- 为卡片、名称和文件名设置完整命令的悬停提示。
+- 为卡片和启动按钮设置适当的 AccessibleName。
+
+布局要求：
+- 重写 OnResize()，根据当前宽度重新排列控件。
+- 左侧显示编号，中间显示名称和文件名，右侧固定启动按钮。
+- TUN 标签位于文件名区域右侧，为其预留空间。
+- 使用 Theme.S() 计算布局尺寸。
+- 长名称和文件名使用省略号，避免覆盖按钮。
+- 处理基类构造期间可能触发 OnResize 的情况，
+  避免访问尚未初始化的控件。
+
+状态更新要求：
+- 通过 state.Entry.Command 与 Entry.Command 是否相等，
+  判断是否为当前配置。
+- 当前配置且 ProcessId 非 0 时，视为正在运行。
+- 运行卡片使用浅蓝背景和蓝色边框，其他卡片使用白色背景。
+- 运行中的按钮显示“运行中”；若同时 Busy，显示“处理中”。
+- 非运行卡片显示“启动”。
+- 运行按钮使用绿色强调色，其他按钮使用蓝色。
+- 控制器 Busy 或当前配置正在运行时，禁用启动按钮。
+- 更新后刷新按钮绘制。
+
+请输出完整、可编译的 ModernControls.cs，不使用伪代码，
+不要省略实现，并保持上述类名、方法、属性和字段名称，
+确保现有主窗口源码可以直接调用。
+
+
