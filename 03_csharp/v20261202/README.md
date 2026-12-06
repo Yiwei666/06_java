@@ -1,6 +1,6 @@
 # 1. 项目功能
 
-基于 C#、WinForms 和 .NET Framework 4.8 开发的 Windows Xray／V2Ray 图形化管理器，实现多配置启动、进程切换与停止、管理员权限启动、TUN 配置识别及运行日志查看。
+基于 C#、WinForms 和 `.NET Framework 4.8` 开发的 Windows Xray／V2Ray 图形化管理器，实现多配置启动、进程切换与停止、管理员权限启动、TUN 配置识别及运行日志查看。
 
 1. 读取启动命令：从 EXE 同目录的 `v2rayCommands.txt` 读取多条命令，自动生成配置列表和启动按钮。
 2. 启动与切换配置：按原命令启动内核；切换配置时，先停止本管理器当前启动的进程，再启动新配置。
@@ -15,7 +15,7 @@
 
 # 2. 文件结构
 
-```csharp
+```cs
 V2RayCommandExecutorWithTerminationTXT.cs       # 主界面源码，包括配置列表、状态显示、操作按钮、独立日志窗口，以及关闭窗口时的处理逻辑。
 CommandRuntime.cs                               # 后台功能源码，负责读取和解析命令、识别配置中的 TUN、管理进程，以及缓存日志。
 ModernControls.cs                               # 界面控件源码，负责圆角面板、按钮、配置卡片、颜色字体、滚动位置保护和图标加载。
