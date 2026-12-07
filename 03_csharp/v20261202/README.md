@@ -652,3 +652,92 @@ public void SetState(RunSnapshot state)
 确保现有主窗口源码可以直接调用。
 
 
+
+## 4. `build.cmd` 
+
+功能：本地编译脚本，用于将三个 C# 源码文件编译成 Windows 图形程序 EXE，并嵌入管理员权限清单及可选的 `app.ico` 图标。它还会复制运行配置文件，并显示编译成功或失败的结果。
+
+### 1. 编程思路
+
+▶️ **1. 初始思路**
+
+请为一个 C# WinForms 项目编写 Windows 批处理编译脚本，文件名为 `build.cmd`。
+
+项目使用 `.NET Framework`，源码兼容 C# 5。要求直接调用本机 csc.exe 编译，不依赖 dotnet CLI 或 Visual Studio IDE。
+
+具体要求：
+
+1. 使用 `@echo off` 和 setlocal。
+   通过 `pushd "%~dp0"` 切换到脚本所在目录，支持脚本路径包含空格。
+
+2. 使用变量 XRAY_COMPILER 保存编译器路径。
+   优先查找：
+   `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`
+
+   不存在时再查找：
+   `%WINDIR%\Microsoft.NET\Framework\v4.0.30319\csc.exe`
+
+   两处均不存在时，显示英文提示并进入失败处理流程。
+
+3. 检查当前目录是否存在 `app.manifest`。
+   不存在时提示完整解压项目文件，并进入失败处理流程。
+
+4. 支持可选的 `app.ico`：
+   - 存在时，通过 `/win32icon:app.ico` 嵌入 EXE。
+   - 不存在时，不添加图标参数，仍可正常编译。
+   使用 XRAY_ICON_ARG 保存该可选参数。
+
+5. 将以下三个源码文件一起编译：
+   - `V2RayCommandExecutorWithTerminationTXT.cs`
+   - `CommandRuntime.cs`
+   - `ModernControls.cs`
+
+6. 使用以下编译参数：
+```
+   /nologo
+   /target:winexe
+   /platform:anycpu
+   /optimize+
+   /warn:4
+   /langversion:5
+   /codepage:65001
+   /win32manifest:"app.manifest"
+```
+
+   引用以下程序集：
+```
+   System.dll
+   System.Core.dll
+   System.Web.Extensions.dll
+   System.Drawing.dll
+   System.Windows.Forms.dll
+```
+
+7. 输出文件为当前目录下的：
+   `V2RayCommandExecutorWithTerminationTXT.exe`
+
+   编译器路径必须加双引号。编译后检查 errorlevel，失败则进入失败处理流程。
+
+8. 编译成功后，将：`App.config` 覆盖复制为：`V2RayCommandExecutorWithTerminationTXT.exe.config`
+
+   隐藏正常复制输出，复制失败时进入失败处理流程。
+
+9. 全部成功后：
+   - 显示生成的 EXE 文件名。
+   - 提醒用户将 `v2rayCommands.txt` 放在 EXE 同目录。
+   - 使用 popd 恢复原工作目录。
+   - pause 暂停，方便查看结果。
+   - 使用 `exit /b 0` 返回成功。
+
+10. 设置统一的 :failed 标签：
+    - 提示编译失败，并提醒关闭正在运行的同名 EXE、查看前面的错误。
+    - 使用 popd 恢复原工作目录。
+    - pause 暂停。
+    - 使用 exit /b 1 返回失败。
+
+脚本提示文字使用英文，避免批处理编码导致中文乱码。
+不要自动安装组件、下载文件或启动生成的程序。
+
+请输出完整、可直接保存使用的 `build.cmd` 代码。
+
+
