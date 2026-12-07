@@ -663,7 +663,7 @@ public void SetState(RunSnapshot state)
 
 请为一个 C# WinForms 项目编写 Windows 批处理编译脚本，文件名为 `build.cmd`。
 
-项目使用 `.NET Framework`，源码兼容 C# 5。要求直接调用本机 csc.exe 编译，不依赖 dotnet CLI 或 Visual Studio IDE。
+项目使用 `.NET Framework`，源码兼容 C# 5。要求直接调用本机 `csc.exe` 编译，不依赖 dotnet CLI 或 Visual Studio IDE。
 
 具体要求：
 
