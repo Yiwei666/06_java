@@ -590,7 +590,7 @@ public bool Solid = false;
 
 6. CommandCard：配置卡片
 
-定义为 internal sealed class，继承 RoundedPanel，提供：
+定义为 `internal sealed class`，继承 RoundedPanel，提供：
 
 ```cs
 public readonly CommandEntry Entry;
@@ -621,11 +621,11 @@ public void SetState(RunSnapshot state)
 
 构造与交互要求：
 - 保存传入的 CommandEntry。
-- TUN 标签是否显示，由 entry.IsTun 决定；
+- TUN 标签是否显示，由 `entry.IsTun` 决定；
   本文件不读取 JSON 或自行判断 TUN。
-- 点击启动按钮时调用 start(entry)。
+- 点击启动按钮时调用 `start(entry)`。
 - 为卡片、名称和文件名设置完整命令的悬停提示。
-- 为卡片和启动按钮设置适当的 AccessibleName。
+- 为卡片和启动按钮设置适当的 `AccessibleName`。
 
 布局要求：
 - 重写 OnResize()，根据当前宽度重新排列控件。
@@ -637,7 +637,7 @@ public void SetState(RunSnapshot state)
   避免访问尚未初始化的控件。
 
 状态更新要求：
-- 通过 state.Entry.Command 与 Entry.Command 是否相等，
+- 通过 `state.Entry.Command` 与 `Entry.Command` 是否相等，
   判断是否为当前配置。
 - 当前配置且 ProcessId 非 0 时，视为正在运行。
 - 运行卡片使用浅蓝背景和蓝色边框，其他卡片使用白色背景。
@@ -647,13 +647,71 @@ public void SetState(RunSnapshot state)
 - 控制器 Busy 或当前配置正在运行时，禁用启动按钮。
 - 更新后刷新按钮绘制。
 
-请输出完整、可编译的 ModernControls.cs，不使用伪代码，
+请输出完整、可编译的 `ModernControls.cs`，不使用伪代码，
 不要省略实现，并保持上述类名、方法、属性和字段名称，
 确保现有主窗口源码可以直接调用。
 
 
+## 4. `app.manifest`
 
-## 4. `build.cmd` 
+功能：用于告诉 Windows：这个程序需要什么权限、使用什么界面组件，以及如何处理屏幕缩放。
+
+### 1. 编程思路
+
+▶️ **1. 初始思路**
+
+请为一个 C# WinForms 编写的 Windows Xray／V2Ray 管理器，生成应用程序清单文件 `app.manifest`。
+
+具体要求：
+
+1. 使用 XML 格式，声明 XML 版本为 1.0，编码为 utf-8。
+
+2. 根元素为 assembly：
+   - manifestVersion="1.0"
+   - 默认命名空间为 urn:schemas-microsoft-com:asm.v1
+
+3. 设置应用标识 assemblyIdentity：
+   - version="2.0.0.0"
+   - name="XrayManager.app"
+
+4. 在命名空间 urn:schemas-microsoft-com:asm.v3 下，
+   通过 trustInfo → security → requestedPrivileges，
+   设置 requestedExecutionLevel：
+   - level="requireAdministrator"
+   - uiAccess="false"
+
+   使程序启动时要求管理员权限，为启动需要相应权限的 Xray TUN 配置提供条件。
+
+5. 添加 Windows 通用控件依赖：
+   - type="win32"
+   - name="Microsoft.Windows.Common-Controls"
+   - version="6.0.0.0"
+   - processorArchitecture="*"
+   - publicKeyToken="6595b64144ccf1df"
+   - language="*"
+
+6. 添加 application 元素，
+   命名空间为 urn:schemas-microsoft-com:asm.v3。
+   在其 windowsSettings 中设置：
+   - dpiAware 的命名空间：
+     http://schemas.microsoft.com/SMI/2005/WindowsSettings
+   - dpiAware 的值为 true。
+
+   声明系统 DPI 感知，配合程序已有的界面缩放逻辑。
+
+7. 文件将通过 build.cmd 中的
+   /win32manifest:"app.manifest"
+   参数嵌入生成的 EXE。
+
+请只输出完整、可直接保存为 `app.manifest` 的 XML 内容，
+不要添加 Markdown 代码围栏或解释文字。
+
+
+按照我们当前的 `build.cmd`，`app.manifest` 必须放在脚本同目录。当前脚本缺少这个文件就会停止编译。它主要用于声明管理员权限、Windows 控件视觉样式和 DPI 感知，其中管理员权限设置为启动 TUN 提供所需权限条件。
+
+
+
+## 5. `build.cmd` 
 
 功能：本地编译脚本，用于将三个 C# 源码文件编译成 Windows 图形程序 EXE，并嵌入管理员权限清单及可选的 `app.ico` 图标。它还会复制运行配置文件，并显示编译成功或失败的结果。
 
@@ -733,7 +791,7 @@ public void SetState(RunSnapshot state)
     - 提示编译失败，并提醒关闭正在运行的同名 EXE、查看前面的错误。
     - 使用 popd 恢复原工作目录。
     - pause 暂停。
-    - 使用 exit /b 1 返回失败。
+    - 使用 `exit /b 1` 返回失败。
 
 脚本提示文字使用英文，避免批处理编码导致中文乱码。
 不要自动安装组件、下载文件或启动生成的程序。
