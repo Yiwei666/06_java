@@ -710,8 +710,18 @@ public void SetState(RunSnapshot state)
 按照我们当前的 `build.cmd`，`app.manifest` 必须放在脚本同目录。当前脚本缺少这个文件就会停止编译。它主要用于声明管理员权限、Windows 控件视觉样式和 DPI 感知，其中管理员权限设置为启动 TUN 提供所需权限条件。
 
 
+## 5. `App.config`
 
-## 5. `build.cmd` 
+功能：`App.config` 用于声明程序所需的 .NET 运行环境，本项目中指定为 `.NET Framework 4.8`。构建时，它会被复制为与 EXE 同名的 `.exe.config`，供程序启动时读取。
+
+| 文件 | 用途 |
+|---|---|
+| `App.config` | 开发阶段使用的配置源文件，名称固定，方便维护。 |
+| `V2RayCommandExecutorWithTerminationTXT.exe.config` | 运行阶段使用的配置文件，按照“EXE 完整文件名 + `.config`”命名。 |
+
+
+
+## 6. `build.cmd` 
 
 功能：本地编译脚本，用于将三个 C# 源码文件编译成 Windows 图形程序 EXE，并嵌入管理员权限清单及可选的 `app.ico` 图标。它还会复制运行配置文件，并显示编译成功或失败的结果。
 
