@@ -835,7 +835,7 @@ public void SetState(RunSnapshot state)
 - 运行环境：安装 `.NET Framework 4.8` 或兼容的更高版本。
 - 编译环境：本机存在 `.NET Framework` 提供的 `csc.exe`。
 - 代理内核：自行准备 `xray.exe` 或 `v2ray.exe`，以及可正常使用的 JSON 配置文件。
-- 
+
 项目提供 `build.cmd`，可直接调用本机编译器生成 EXE，无需先安装 Visual Studio。
 
 
