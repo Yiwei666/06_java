@@ -276,7 +276,7 @@ public class V2RayCommandExecutorWithTerminationTXT : Form
     }
     protected virtual bool ConfirmStopAndExit()
     {
-        return MessageBox.Show(this, "退出管理器将停止当前启动的 Xray 进程。\n确定停止并退出吗？", "停止并退出",
+        return MessageBox.Show(this, "退出管理器将停止当前启动的代理进程。\n确定停止并退出吗？", "停止并退出",
             MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
     }
     protected override void Dispose(bool disposing)
