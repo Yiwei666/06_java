@@ -45,7 +45,7 @@ internal sealed class CommandEntry
         // Keep the original argument string: quoted paths and Windows backslashes survive unchanged.
         entry.Arguments = command.Substring(end).TrimStart();
         Match match = Regex.Match(entry.Arguments,
-            "(?:^|\\s)(?:--config|-config|-c)(?:=|\\s+)(?:\"([^\"]+)\"|([^\\s]+))",
+            "(?:^|\\s)(?:--config|-config|-c|-f)(?:=|\\s+)(?:\"([^\"]+)\"|([^\\s]+))",
             RegexOptions.IgnoreCase);
         entry.ConfigPath = match.Success ? (match.Groups[1].Success ? match.Groups[1].Value : match.Groups[2].Value) : "";
         entry.ConfigFile = entry.ConfigPath.Length == 0 ? "未指定配置文件" : Path.GetFileName(entry.ConfigPath);
@@ -56,9 +56,23 @@ internal sealed class CommandEntry
             string path = Path.IsPathRooted(entry.ConfigPath) ? entry.ConfigPath : Path.Combine(directory, entry.ConfigPath);
             if (entry.ConfigPath.Length > 0 && File.Exists(path) && new FileInfo(path).Length <= 8 * 1024 * 1024)
             {
+                string contents = File.ReadAllText(path);
+                if (!contents.TrimStart().StartsWith("{"))
+                {
+                    entry.IsTun = HasYamlTun(contents);
+                    return entry;
+                }
                 JavaScriptSerializer parser = new JavaScriptSerializer();
                 parser.MaxJsonLength = 8 * 1024 * 1024;
-                Dictionary<string, object> json = parser.DeserializeObject(File.ReadAllText(path)) as Dictionary<string, object>;
+                Dictionary<string, object> json = parser.DeserializeObject(contents) as Dictionary<string, object>;
+                object tun;
+                if (json != null && json.TryGetValue("tun", out tun))
+                {
+                    Dictionary<string, object> settings = tun as Dictionary<string, object>;
+                    object enabled;
+                    if (settings != null && settings.TryGetValue("enable", out enabled) && enabled is bool)
+                        entry.IsTun = (bool)enabled;
+                }
                 object inbounds;
                 if (json != null && json.TryGetValue("inbounds", out inbounds))
                 {
@@ -80,6 +94,34 @@ internal sealed class CommandEntry
             // A label is best-effort. Never reject an otherwise executable command here.
         }
         return entry;
+    }
+
+    // Best-effort label detection for the normal block-style mihomo YAML.
+    // This is not a YAML validator; unfamiliar syntax never prevents launching.
+    private static bool HasYamlTun(string contents)
+    {
+        bool inTun = false;
+        int childIndent = -1;
+        foreach (string raw in Regex.Split(contents, "\\r\\n|\\r|\\n"))
+        {
+            string line = raw.TrimEnd();
+            if (line.Trim().Length == 0 || line.TrimStart().StartsWith("#")) continue;
+            if (!inTun)
+            {
+                if (Regex.IsMatch(line, "^(?:tun|\"tun\"|'tun')[ \\t]*:[ \\t]*(?:#.*)?$"))
+                    inTun = true;
+                continue;
+            }
+            int indent = line.Length - line.TrimStart().Length;
+            if (indent == 0) break;
+            if (childIndent < 0) childIndent = indent;
+            if (indent != childIndent) continue;
+            Match enabled = Regex.Match(line.TrimStart(),
+                "^(?:enable|\"enable\"|'enable')[ \\t]*:[ \\t]*(true|false)[ \\t]*(?:#.*)?$",
+                RegexOptions.IgnoreCase);
+            if (enabled.Success) return String.Equals(enabled.Groups[1].Value, "true", StringComparison.OrdinalIgnoreCase);
+        }
+        return false;
     }
 
     public static List<CommandEntry> Load(string file, string directory, Action<string> warning)
@@ -199,6 +241,7 @@ internal sealed class XrayController
             {
                 StopExisting();
                 logs.Add("管理器", "执行：" + next.Command);
+                logs.Add("管理器", "工作目录：" + directory);
                 ProcessStartInfo info = new ProcessStartInfo(next.Executable, next.Arguments);
                 info.WorkingDirectory = directory;
                 info.UseShellExecute = false;
@@ -209,7 +252,8 @@ internal sealed class XrayController
                 info.StandardErrorEncoding = Encoding.UTF8;
                 launched = new Process();
                 launched.StartInfo = info;
-                launched.OutputDataReceived += delegate(object sender, DataReceivedEventArgs args) { logs.Add("Xray", args.Data); };
+                string source = Path.GetFileNameWithoutExtension(next.Executable);
+                launched.OutputDataReceived += delegate(object sender, DataReceivedEventArgs args) { logs.Add(source, args.Data); };
                 launched.ErrorDataReceived += delegate(object sender, DataReceivedEventArgs args) { logs.Add("stderr", args.Data); };
                 launched.Start();
                 launchedStarted = true;
